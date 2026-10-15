@@ -1,0 +1,6 @@
+{
+  "name": "Japan Auto Auction B2B Portal",
+  "description": "Secure, private, login-gated vehicle auction bidding and export management portal for overseas dealers and importers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
