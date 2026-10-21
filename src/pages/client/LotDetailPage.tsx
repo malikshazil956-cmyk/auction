@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { Countdown } from '../../components/Countdown';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Modal } from '../../components/Modal';
+import { SEOHead } from '../../components/SEOHead';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
 import {
   ArrowLeft,
   Gavel,
@@ -157,6 +159,50 @@ export const LotDetailPage: React.FC<LotDetailPageProps> = ({ lotId, onBack, onN
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <SEOHead
+        title={`${lot.year} ${lot.make} ${lot.model} (Lot #${lot.lot_number}, Grade ${lot.grade}) | Japan Auto Auction`}
+        description={`Inspect this ${lot.year} ${lot.make} ${lot.model} (Chassis ${lot.chassis_code}) with ${lot.mileage_km.toLocaleString()} km and Grade ${lot.grade} at ${lot.auction_house}. Direct Japanese auction bidding and landed export cost.`}
+        keywords={`${lot.make}, ${lot.model}, ${lot.year} ${lot.make} ${lot.model}, Lot ${lot.lot_number}, ${lot.chassis_code}, ${lot.auction_house}, Japanese vehicle auction`}
+        canonicalPath={`/lot/${lot.id}`}
+        ogImage={lot.photos && lot.photos.length > 0 ? lot.photos[0] : undefined}
+        ogType="product"
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': ['Vehicle', 'Product'],
+            'name': `${lot.year} ${lot.make} ${lot.model}`,
+            'description': `Grade ${lot.grade} ${lot.year} ${lot.make} ${lot.model} at ${lot.auction_house}.`,
+            'image': lot.photos || [],
+            'brand': { '@type': 'Brand', 'name': lot.make },
+            'model': lot.model,
+            'modelDate': String(lot.year),
+            'vehicleIdentificationNumber': lot.chassis_code,
+            'mileageFromOdometer': {
+              '@type': 'QuantitativeValue',
+              'value': lot.mileage_km,
+              'unitCode': 'KMT'
+            },
+            'offers': {
+              '@type': 'Offer',
+              'price': lot.starting_price_jpy,
+              'priceCurrency': 'JPY',
+              'availability': lot.status === 'active' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+              'itemCondition': 'https://schema.org/UsedCondition',
+              'priceValidUntil': lot.auction_date
+            }
+          }
+        ]}
+      />
+      {/* Visual Breadcrumb Navigation */}
+      <Breadcrumbs
+        items={[
+          { label: 'Home', path: '/' },
+          { label: 'Live Inventory', path: '/inventory', onClick: onBack },
+          { label: `${lot.make}`, path: `/inventory?make=${lot.make}` },
+          { label: `${lot.year} ${lot.make} ${lot.model} (Lot #${lot.lot_number})` }
+        ]}
+      />
+
       {/* Back button and quick actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <button
@@ -302,8 +348,9 @@ export const LotDetailPage: React.FC<LotDetailPageProps> = ({ lotId, onBack, onN
             {lot.photos && lot.photos.length > 0 ? (
               <img
                 src={lot.photos[selectedPhotoIndex] || lot.photos[0]}
-                alt="Selected vehicle view"
+                alt={`${lot.year} ${lot.make} ${lot.model} - Grade ${lot.grade} Inspection Photo ${selectedPhotoIndex + 1} - Lot #${lot.lot_number}`}
                 className="w-full h-full object-contain"
+                loading="eager"
               />
             ) : (
               <div className="flex flex-col items-center gap-2 text-slate-600">
@@ -326,7 +373,7 @@ export const LotDetailPage: React.FC<LotDetailPageProps> = ({ lotId, onBack, onN
                       : 'border-slate-800 opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={photo} alt="" className="w-full h-full object-cover" />
+                  <img src={photo} alt={`${lot.year} ${lot.make} ${lot.model} thumbnail ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -388,8 +435,9 @@ export const LotDetailPage: React.FC<LotDetailPageProps> = ({ lotId, onBack, onN
                   <a href={lot.auction_sheet_url} target="_blank" rel="noopener noreferrer">
                     <img
                       src={lot.auction_sheet_url}
-                      alt="Japanese Auction Sheet"
+                      alt={`Japanese Auction Inspection Sheet for ${lot.year} ${lot.make} ${lot.model} - Lot #${lot.lot_number}`}
                       className="w-full h-auto object-contain rounded hover:opacity-95 transition-opacity"
+                      loading="lazy"
                     />
                   </a>
                 </div>

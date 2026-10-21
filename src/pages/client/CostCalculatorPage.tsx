@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../../api/client';
+import { SEOHead } from '../../components/SEOHead';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
 import {
   Calculator,
   Ship,
@@ -47,6 +49,20 @@ export const CostCalculatorPage: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <SEOHead
+        title="Japanese Vehicle Export Landed Cost Calculator | Japan Auto Auction"
+        description="Calculate complete FOB and CIF landed export costs for Japanese auction vehicles. Itemized Breakdown including auction house fee, inland transport, customs deregistration, and Ro-Ro / container freight."
+        keywords="Japanese car export cost calculator, JDM landed cost calculator, FOB Japan car shipping, JDM shipping cost calculator"
+        canonicalPath="/calculator"
+      />
+
+      <Breadcrumbs
+        items={[
+          { label: 'Home', path: '/' },
+          { label: 'Export Landed Cost Calculator', path: '/calculator' }
+        ]}
+      />
+
       <div className="pb-4 border-b border-slate-800">
         <h1 className="text-2xl font-black text-slate-100 tracking-tight flex items-center gap-2">
           <Calculator className="w-6 h-6 text-amber-500" />

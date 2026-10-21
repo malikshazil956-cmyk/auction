@@ -1,6 +1,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
@@ -20,6 +21,15 @@ import calculatorRoutes from './server/routes/calculator';
 import watchlistRoutes from './server/routes/watchlist';
 import integrationsRoutes from './server/routes/integrations';
 import notificationsRoutes from './server/routes/notifications';
+import seoRoutes from './server/routes/seo';
+
+import {
+  getLotSeoData,
+  getInventorySeoData,
+  getCalculatorSeoData,
+  getDefaultSeoData,
+  injectSeoIntoHtml
+} from './server/services/seo';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -61,6 +71,47 @@ async function startServer() {
     });
   });
 
+  // Dynamic XML Sitemap & Robots.txt routes
+  app.use('/', seoRoutes);
+
+  // Frontend HTML request SEO interceptor helper
+  const handlePageHtmlRequest = async (req: express.Request, res: express.Response, rawIndexHtml: string, transformFn?: (url: string, html: string) => Promise<string>) => {
+    try {
+      const protocol = req.protocol || 'http';
+      const host = req.get('host') || `localhost:${PORT}`;
+      const baseUrl = `${protocol}://${host}`;
+      const pathName = req.path;
+
+      let seoData;
+      if (pathName.startsWith('/lot/') || pathName.startsWith('/lots/')) {
+        const parts = pathName.split('/');
+        const lotId = parts[2];
+        if (lotId) {
+          seoData = await getLotSeoData(lotId, baseUrl);
+        }
+      } else if (pathName === '/inventory') {
+        seoData = getInventorySeoData(baseUrl);
+      } else if (pathName === '/calculator') {
+        seoData = getCalculatorSeoData(baseUrl);
+      }
+
+      if (!seoData) {
+        seoData = getDefaultSeoData(baseUrl);
+      }
+
+      let template = rawIndexHtml;
+      if (transformFn) {
+        template = await transformFn(req.originalUrl, rawIndexHtml);
+      }
+
+      const finalHtml = injectSeoIntoHtml(template, seoData);
+      res.status(200).set({ 'Content-Type': 'text/html' }).send(finalHtml);
+    } catch (err: any) {
+      console.error('[SEO Interceptor] Error injecting meta tags:', err);
+      res.status(200).set({ 'Content-Type': 'text/html' }).send(rawIndexHtml);
+    }
+  };
+
   // Frontend integration: Vite middleware in dev or static files in production
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -68,12 +119,35 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    // Intercept HTML page navigation in development for dynamic SEO meta injection
+    app.use(async (req, res, next) => {
+      if (req.method !== 'GET') return next();
+      if (req.path.startsWith('/api') || req.path.includes('.')) return next();
+
+      const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+      if (acceptsHtml || req.path === '/' || req.path.startsWith('/lot') || req.path === '/inventory' || req.path === '/calculator') {
+        const indexPath = path.resolve(__dirname, 'index.html');
+        if (fs.existsSync(indexPath)) {
+          const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+          return handlePageHtmlRequest(req, res, rawHtml, (url, html) => vite.transformIndexHtml(url, html));
+        }
+      }
+      next();
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
+    const indexPath = path.resolve(distPath, 'index.html');
+
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', async (req, res) => {
+      if (fs.existsSync(indexPath)) {
+        const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+        return handlePageHtmlRequest(req, res, rawHtml);
+      }
+      res.sendFile(indexPath);
     });
   }
 
