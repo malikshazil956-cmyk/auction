@@ -38,30 +38,123 @@ import { AdminIntegrationsPage } from './pages/admin/AdminIntegrationsPage';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 
+function getRouteFromLocation(): { view: string; lotId: string | null } {
+  const path = window.location.pathname;
+  const searchParams = new URLSearchParams(window.location.search);
+
+  if (path.startsWith('/lot/') || path.startsWith('/lots/')) {
+    const parts = path.split('/');
+    const lotId = parts[2];
+    if (lotId) return { view: 'lot-detail', lotId };
+  }
+
+  if (searchParams.get('lotId')) {
+    return { view: 'lot-detail', lotId: searchParams.get('lotId') };
+  }
+
+  if (path === '/inventory') return { view: 'inventory', lotId: null };
+  if (path === '/calculator') return { view: 'calculator', lotId: null };
+  if (path === '/login') return { view: 'login', lotId: null };
+  if (path === '/register') return { view: 'register', lotId: null };
+  if (path === '/forgot-password') return { view: 'forgot-password', lotId: null };
+  if (path === '/bids') return { view: 'bids', lotId: null };
+  if (path === '/deposits') return { view: 'deposits', lotId: null };
+  if (path === '/won') return { view: 'won', lotId: null };
+  if (path === '/invoices') return { view: 'invoices', lotId: null };
+  if (path === '/shipments') return { view: 'shipments', lotId: null };
+  if (path === '/watchlist') return { view: 'watchlist', lotId: null };
+  if (path === '/notifications') return { view: 'notifications', lotId: null };
+
+  if (path.startsWith('/admin')) {
+    if (path === '/admin/clients') return { view: 'admin-clients', lotId: null };
+    if (path === '/admin/bids') return { view: 'admin-bids', lotId: null };
+    if (path === '/admin/inventory') return { view: 'admin-inventory', lotId: null };
+    if (path === '/admin/deposits') return { view: 'admin-deposits', lotId: null };
+    if (path === '/admin/invoices') return { view: 'admin-invoices', lotId: null };
+    if (path === '/admin/shipments') return { view: 'admin-shipments', lotId: null };
+    if (path === '/admin/integrations') return { view: 'admin-integrations', lotId: null };
+    if (path === '/admin/audit') return { view: 'admin-audit', lotId: null };
+    if (path === '/admin/analytics') return { view: 'admin-analytics', lotId: null };
+    return { view: 'admin-dashboard', lotId: null };
+  }
+
+  return { view: 'inventory', lotId: null };
+}
+
+function getPathForRoute(view: string, lotId: string | null): string {
+  if (view === 'lot-detail' && lotId) return `/lot/${lotId}`;
+  if (view === 'inventory') return '/inventory';
+  if (view === 'calculator') return '/calculator';
+  if (view === 'login') return '/login';
+  if (view === 'register') return '/register';
+  if (view === 'forgot-password') return '/forgot-password';
+  if (view === 'bids') return '/bids';
+  if (view === 'deposits') return '/deposits';
+  if (view === 'won') return '/won';
+  if (view === 'invoices') return '/invoices';
+  if (view === 'shipments') return '/shipments';
+  if (view === 'watchlist') return '/watchlist';
+  if (view === 'notifications') return '/notifications';
+
+  if (view === 'admin-dashboard') return '/admin';
+  if (view === 'admin-clients') return '/admin/clients';
+  if (view === 'admin-bids') return '/admin/bids';
+  if (view === 'admin-inventory') return '/admin/inventory';
+  if (view === 'admin-deposits') return '/admin/deposits';
+  if (view === 'admin-invoices') return '/admin/invoices';
+  if (view === 'admin-shipments') return '/admin/shipments';
+  if (view === 'admin-integrations') return '/admin/integrations';
+  if (view === 'admin-audit') return '/admin/audit';
+  if (view === 'admin-analytics') return '/admin/analytics';
+
+  return '/inventory';
+}
+
 function MainApp() {
   const { user, isLoading, hasAdmin, checkBootstrap } = useAuth();
-  const [currentView, setCurrentView] = useState<string>('inventory');
-  const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
+  const initialRoute = getRouteFromLocation();
+  const [currentView, setCurrentView] = useState<string>(initialRoute.view);
+  const [selectedLotId, setSelectedLotId] = useState<string | null>(initialRoute.lotId);
+
+  const navigateTo = (view: string, lotId: string | null = null, pushState = true) => {
+    setCurrentView(view);
+    setSelectedLotId(lotId);
+    if (pushState) {
+      const newPath = getPathForRoute(view, lotId);
+      if (window.location.pathname !== newPath) {
+        window.history.pushState(null, '', newPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = getRouteFromLocation();
+      setCurrentView(route.view);
+      setSelectedLotId(route.lotId);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Fetch a sample lot ID for quick preview
   const handleSelectSampleLot = async () => {
     try {
       const res = await apiRequest<{ lots: any[] }>('/api/lots?limit=1');
       if (res.lots && res.lots.length > 0) {
-        setSelectedLotId(res.lots[0].id);
-        setCurrentView('lot-detail');
+        navigateTo('lot-detail', res.lots[0].id);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        setCurrentView('inventory');
+        navigateTo('inventory');
       }
     } catch {
-      setCurrentView('inventory');
+      navigateTo('inventory');
     }
   };
 
   const handleSelectLot = (lotId: string) => {
-    setSelectedLotId(lotId);
-    setCurrentView('lot-detail');
+    navigateTo('lot-detail', lotId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -92,13 +185,13 @@ function MainApp() {
   const renderContent = () => {
     // Auth specific views
     if (currentView === 'login') {
-      return <Login onNavigate={(v) => setCurrentView(v)} />;
+      return <Login onNavigate={(v) => navigateTo(v)} />;
     }
     if (currentView === 'register') {
-      return <Register onNavigate={(v) => setCurrentView(v)} />;
+      return <Register onNavigate={(v) => navigateTo(v)} />;
     }
     if (currentView === 'forgot-password') {
-      return <ForgotPassword onNavigate={(v) => setCurrentView(v)} />;
+      return <ForgotPassword onNavigate={(v) => navigateTo(v)} />;
     }
     if (currentView === 'pending-approval') {
       return <PendingApproval />;
@@ -113,8 +206,8 @@ function MainApp() {
       return selectedLotId ? (
         <LotDetailPage
           lotId={selectedLotId}
-          onBack={() => setCurrentView('inventory')}
-          onNavigateToBids={() => setCurrentView('bids')}
+          onBack={() => navigateTo('inventory')}
+          onNavigateToBids={() => navigateTo('bids')}
         />
       ) : (
         <InventoryPage onSelectLot={handleSelectLot} />
@@ -127,7 +220,7 @@ function MainApp() {
 
     // Admin Operations Console
     if (currentView === 'admin-dashboard') {
-      return <AdminDashboard onNavigate={(v) => setCurrentView(v)} />;
+      return <AdminDashboard onNavigate={(v) => navigateTo(v)} />;
     }
     if (currentView === 'admin-clients') {
       return <AdminClientsPage />;
@@ -162,7 +255,7 @@ function MainApp() {
       return (
         <BidRequestsPage
           onSelectLot={handleSelectLot}
-          onNavigateToInventory={() => setCurrentView('inventory')}
+          onNavigateToInventory={() => navigateTo('inventory')}
         />
       );
     }
@@ -173,9 +266,9 @@ function MainApp() {
       return (
         <WonVehiclesPage
           onSelectLot={handleSelectLot}
-          onNavigateToInvoices={() => setCurrentView('invoices')}
-          onNavigateToShipments={() => setCurrentView('shipments')}
-          onNavigateToInventory={() => setCurrentView('inventory')}
+          onNavigateToInvoices={() => navigateTo('invoices')}
+          onNavigateToShipments={() => navigateTo('shipments')}
+          onNavigateToInventory={() => navigateTo('inventory')}
         />
       );
     }
@@ -189,7 +282,7 @@ function MainApp() {
       return (
         <WatchlistPage
           onSelectLot={handleSelectLot}
-          onNavigateToInventory={() => setCurrentView('inventory')}
+          onNavigateToInventory={() => navigateTo('inventory')}
         />
       );
     }
@@ -206,12 +299,12 @@ function MainApp() {
       {/* Design Review Demo Bar */}
       <DemoPreviewBar
         currentView={currentView}
-        onNavigate={(v) => setCurrentView(v)}
+        onNavigate={(v) => navigateTo(v)}
         onSelectSampleLot={handleSelectSampleLot}
       />
 
       {/* Main Corporate Header */}
-      <Navbar currentView={currentView} onNavigate={(v) => setCurrentView(v)} />
+      <Navbar currentView={currentView} onNavigate={(v) => navigateTo(v)} />
 
       {/* Main Viewport */}
       <main className="flex-1 pb-16">{renderContent()}</main>

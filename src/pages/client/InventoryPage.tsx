@@ -4,6 +4,8 @@ import { apiRequest } from '../../api/client';
 import { Countdown } from '../../components/Countdown';
 import { StatusBadge } from '../../components/StatusBadge';
 import { EmptyState } from '../../components/EmptyState';
+import { SEOHead } from '../../components/SEOHead';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
 import {
   Search,
   Filter,
@@ -145,6 +147,21 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onSelectLot }) => 
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <SEOHead
+        title="Japanese Auto Auction Live Inventory & Bidding | Overseas Vehicle Export"
+        description="Browse live vehicle inventory from Japan auto auctions (USS, TAA, HAA, JU, CAA, MIRIVE). Official inspector grades, translated condition reports, FOB/CIF cost calculator, and worldwide shipping."
+        keywords="Japanese auto auction, JDM cars for sale, export car from Japan, USS auction live, Tokyo car exporter, JDM import"
+        canonicalPath="/inventory"
+      />
+
+      {/* Visual Breadcrumb Navigation */}
+      <Breadcrumbs
+        items={[
+          { label: 'Home', path: '/' },
+          { label: 'Live Auction Inventory', path: '/inventory' }
+        ]}
+      />
+
       {/* Corporate Hero Banner */}
       <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 p-6 md:p-8 shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl -z-10"></div>
@@ -446,7 +463,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ onSelectLot }) => 
                   {thumbnail ? (
                     <img
                       src={thumbnail}
-                      alt={`${lot.year} ${lot.make} ${lot.model}`}
+                      alt={`${lot.year} ${lot.make} ${lot.model} - Grade ${lot.grade} Lot #${lot.lot_number} at ${lot.auction_house}`}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       loading="lazy"
                     />
