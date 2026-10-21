@@ -71,9 +71,6 @@ async function startServer() {
     });
   });
 
-  // Dynamic XML Sitemap & Robots.txt routes
-  app.use('/', seoRoutes);
-
   // Frontend HTML request SEO interceptor helper
   const handlePageHtmlRequest = async (req: express.Request, res: express.Response, rawIndexHtml: string, transformFn?: (url: string, html: string) => Promise<string>) => {
     try {
@@ -120,13 +117,16 @@ async function startServer() {
       appType: 'spa',
     });
 
+    // Dynamic XML Sitemap, RSS, Google Merchant & Robots.txt routes
+    app.use('/', seoRoutes);
+
     // Intercept HTML page navigation in development for dynamic SEO meta injection
     app.use(async (req, res, next) => {
       if (req.method !== 'GET') return next();
-      if (req.path.startsWith('/api') || req.path.includes('.')) return next();
+      if (req.path.startsWith('/api')) return next();
 
       const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
-      if (acceptsHtml || req.path === '/' || req.path.startsWith('/lot') || req.path === '/inventory' || req.path === '/calculator') {
+      if ((acceptsHtml || req.path === '/' || req.path.startsWith('/lot') || req.path === '/inventory' || req.path === '/calculator') && !req.path.includes('.')) {
         const indexPath = path.resolve(__dirname, 'index.html');
         if (fs.existsSync(indexPath)) {
           const rawHtml = fs.readFileSync(indexPath, 'utf-8');
@@ -138,6 +138,9 @@ async function startServer() {
 
     app.use(vite.middlewares);
   } else {
+    // Dynamic XML Sitemap, RSS, Google Merchant & Robots.txt routes
+    app.use('/', seoRoutes);
+
     const distPath = path.resolve(__dirname, 'dist');
     const indexPath = path.resolve(distPath, 'index.html');
 

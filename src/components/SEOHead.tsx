@@ -64,7 +64,21 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     }
     canonicalLink.setAttribute('href', fullCanonicalUrl);
 
-    // 4. OpenGraph
+    // 4. Hreflang Alternates
+    const langs = ['en', 'ja', 'es', 'ru', 'x-default'];
+    langs.forEach((lang) => {
+      let tag = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`) as HTMLLinkElement | null;
+      if (!tag) {
+        tag = document.createElement('link');
+        tag.setAttribute('rel', 'alternate');
+        tag.setAttribute('hreflang', lang);
+        document.head.appendChild(tag);
+      }
+      const href = lang === 'en' || lang === 'x-default' ? fullCanonicalUrl : `${fullCanonicalUrl}?lang=${lang}`;
+      tag.setAttribute('href', href);
+    });
+
+    // 5. OpenGraph
     setMetaProperty('og:title', title);
     setMetaProperty('og:description', description);
     setMetaProperty('og:type', ogType);
@@ -73,7 +87,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       setMetaProperty('og:image', ogImage);
     }
 
-    // 5. Twitter
+    // 6. Twitter
     setMetaName('twitter:card', ogImage ? 'summary_large_image' : 'summary');
     setMetaName('twitter:title', title);
     setMetaName('twitter:description', description);
@@ -81,7 +95,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       setMetaName('twitter:image', ogImage);
     }
 
-    // 6. JSON-LD Structured Data
+    // 7. JSON-LD Structured Data
     let scriptTag = document.getElementById('client-json-ld') as HTMLScriptElement | null;
     if (jsonLd) {
       if (!scriptTag) {

@@ -11,9 +11,10 @@ export interface SeoData {
   ogType?: string;
   twitterCard?: string;
   jsonLd?: Record<string, any> | Array<Record<string, any>>;
+  hreflangs?: Array<{ lang: string; href: string }>;
 }
 
-export async function getLotSeoData(lotId: string, baseUrl: string): Promise<SeoData | null> {
+export async function getLotSeoData(lotId: string, baseUrl: string, lang = 'en'): Promise<SeoData | null> {
   try {
     const lot = await queryOne<any>('SELECT * FROM auction_lots WHERE id = ?', [lotId]);
     if (!lot) return null;
@@ -25,11 +26,26 @@ export async function getLotSeoData(lotId: string, baseUrl: string): Promise<Seo
       photos = [];
     }
 
-    const title = `${lot.year} ${lot.make} ${lot.model} (Lot #${lot.lot_number}, Grade ${lot.grade}) | Japan Auto Auction`;
+    const title = lang === 'ja'
+      ? `${lot.year}年 ${lot.make} ${lot.model} (出品番号 #${lot.lot_number}, 評価点 Grade ${lot.grade}) | 日本中古車オークション`
+      : lang === 'es'
+      ? `${lot.year} ${lot.make} ${lot.model} (Lote #${lot.lot_number}, Grado ${lot.grade}) | Subastas de Autos en Japón`
+      : lang === 'ru'
+      ? `${lot.year} ${lot.make} ${lot.model} (Лот #${lot.lot_number}, Оценка ${lot.grade}) | Японский Автоаукцион`
+      : `${lot.year} ${lot.make} ${lot.model} (Lot #${lot.lot_number}, Grade ${lot.grade}) | Japan Auto Auction`;
+
     const description = `Inspect this ${lot.year} ${lot.make} ${lot.model} (Chassis ${lot.chassis_code}) with ${lot.mileage_km.toLocaleString()} km and Grade ${lot.grade} at ${lot.auction_house}. Direct Japanese auction bidding, inspection report, and landed export cost.`;
     const keywords = `${lot.make}, ${lot.model}, ${lot.year} ${lot.make} ${lot.model}, JDM export, Lot ${lot.lot_number}, ${lot.chassis_code}, ${lot.auction_house}, Japanese vehicle auction`;
     const canonicalUrl = `${baseUrl}/lot/${lot.id}`;
-    const ogImage = photos[0] || `${baseUrl}/og-default.jpg`;
+    const ogImage = photos[0] || `${baseUrl}/api/og/lot/${lot.id}`;
+
+    const hreflangs = [
+      { lang: 'en', href: `${baseUrl}/lot/${lot.id}` },
+      { lang: 'ja', href: `${baseUrl}/lot/${lot.id}?lang=ja` },
+      { lang: 'es', href: `${baseUrl}/lot/${lot.id}?lang=es` },
+      { lang: 'ru', href: `${baseUrl}/lot/${lot.id}?lang=ru` },
+      { lang: 'x-default', href: `${baseUrl}/lot/${lot.id}` }
+    ];
 
     const vehicleSchema: Record<string, any> = {
       '@context': 'https://schema.org',
@@ -103,7 +119,8 @@ export async function getLotSeoData(lotId: string, baseUrl: string): Promise<Seo
       ogImage,
       ogType: 'product',
       twitterCard: 'summary_large_image',
-      jsonLd: [vehicleSchema, breadcrumbSchema]
+      jsonLd: [vehicleSchema, breadcrumbSchema],
+      hreflangs
     };
   } catch (err) {
     console.error('Error constructing lot SEO data:', err);
@@ -116,6 +133,14 @@ export function getInventorySeoData(baseUrl: string): SeoData {
   const description = 'Browse live vehicle inventory from Japan auto auctions (USS, TAA, HAA, JU, CAA, MIRIVE). Official inspector grades, translated condition reports, FOB/CIF cost calculator, and worldwide shipping.';
   const keywords = 'Japanese auto auction, JDM cars for sale, export car from Japan, USS auction live, Tokyo car exporter, JDM import, buy Japanese vehicles';
   const canonicalUrl = `${baseUrl}/inventory`;
+
+  const hreflangs = [
+    { lang: 'en', href: `${baseUrl}/inventory` },
+    { lang: 'ja', href: `${baseUrl}/inventory?lang=ja` },
+    { lang: 'es', href: `${baseUrl}/inventory?lang=es` },
+    { lang: 'ru', href: `${baseUrl}/inventory?lang=ru` },
+    { lang: 'x-default', href: `${baseUrl}/inventory` }
+  ];
 
   const breadcrumbSchema: Record<string, any> = {
     '@context': 'https://schema.org',
@@ -157,7 +182,8 @@ export function getInventorySeoData(baseUrl: string): SeoData {
     ogDescription: description,
     ogType: 'website',
     twitterCard: 'summary_large_image',
-    jsonLd: [breadcrumbSchema, searchActionSchema]
+    jsonLd: [breadcrumbSchema, searchActionSchema],
+    hreflangs
   };
 }
 
@@ -166,6 +192,14 @@ export function getCalculatorSeoData(baseUrl: string): SeoData {
   const description = 'Calculate complete FOB and CIF landed export costs for Japanese auction vehicles. Itemized Breakdown including auction house fee, inland transport, customs deregistration, and Ro-Ro / container freight.';
   const keywords = 'Japanese car export cost calculator, JDM landed cost calculator, FOB Japan car shipping, JDM shipping cost calculator, Yokohama port export fees';
   const canonicalUrl = `${baseUrl}/calculator`;
+
+  const hreflangs = [
+    { lang: 'en', href: `${baseUrl}/calculator` },
+    { lang: 'ja', href: `${baseUrl}/calculator?lang=ja` },
+    { lang: 'es', href: `${baseUrl}/calculator?lang=es` },
+    { lang: 'ru', href: `${baseUrl}/calculator?lang=ru` },
+    { lang: 'x-default', href: `${baseUrl}/calculator` }
+  ];
 
   const breadcrumbSchema: Record<string, any> = {
     '@context': 'https://schema.org',
@@ -195,7 +229,8 @@ export function getCalculatorSeoData(baseUrl: string): SeoData {
     ogDescription: description,
     ogType: 'website',
     twitterCard: 'summary_large_image',
-    jsonLd: [breadcrumbSchema]
+    jsonLd: [breadcrumbSchema],
+    hreflangs
   };
 }
 
@@ -204,6 +239,14 @@ export function getDefaultSeoData(baseUrl: string): SeoData {
   const description = 'Secure, licensed B2B vehicle auction bidding and export management portal for overseas dealers and importers. Direct access to USS, TAA, HAA, and JU auctions across Japan.';
   const keywords = 'Japan auto auction portal, B2B Japanese vehicle export, JDM dealer access, Japanese car exporter, Tokyo auto auction';
   const canonicalUrl = `${baseUrl}/`;
+
+  const hreflangs = [
+    { lang: 'en', href: `${baseUrl}/` },
+    { lang: 'ja', href: `${baseUrl}/?lang=ja` },
+    { lang: 'es', href: `${baseUrl}/?lang=es` },
+    { lang: 'ru', href: `${baseUrl}/?lang=ru` },
+    { lang: 'x-default', href: `${baseUrl}/` }
+  ];
 
   const orgSchema: Record<string, any> = {
     '@context': 'https://schema.org',
@@ -229,7 +272,8 @@ export function getDefaultSeoData(baseUrl: string): SeoData {
     ogDescription: description,
     ogType: 'website',
     twitterCard: 'summary_large_image',
-    jsonLd: [orgSchema]
+    jsonLd: [orgSchema],
+    hreflangs
   };
 }
 
@@ -299,11 +343,20 @@ export function injectSeoIntoHtml(htmlTemplate: string, seo: SeoData): string {
     html = html.replace('</head>', `${canonicalTag}\n</head>`);
   }
 
+  // Set hreflang alternate links
+  if (seo.hreflangs && seo.hreflangs.length > 0) {
+    // Clean old hreflangs
+    html = html.replace(/<link\s+rel="alternate"\s+hreflang=".*?"\s+href=".*?"\s*\/?>/gi, '');
+    const hreflangTags = seo.hreflangs
+      .map((item) => `<link rel="alternate" hreflang="${item.lang}" href="${escapeXml(item.href)}" />`)
+      .join('\n');
+    html = html.replace('</head>', `${hreflangTags}\n</head>`);
+  }
+
   // Inject JSON-LD Structured Data
   if (seo.jsonLd) {
     const jsonLdString = JSON.stringify(seo.jsonLd);
     const scriptTag = `<script id="server-json-ld" type="application/ld+json">${jsonLdString}</script>`;
-    // Remove old server-json-ld if present
     html = html.replace(/<script id="server-json-ld".*?<\/script>/s, '');
     html = html.replace('</head>', `${scriptTag}\n</head>`);
   }
